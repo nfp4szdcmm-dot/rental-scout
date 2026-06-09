@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Panhandle Rental Scout</title>
+<style>
+  :root {
+    --sand:#F2EBD9; --teal:#1A7A7A; --teal-lt:#E8F4F4; --sky:#4AABCF;
+    --dusk:#1B3A4B; --white:#FFFFFF;
+    --green:#2D8A5E; --green-lt:#D6F0E4;
+    --blue:#1A6FA8; --blue-lt:#D6E9F8;
+    --yellow:#C8930A; --yellow-lt:#FEF3CE;
+    --red:#C0392B; --red-lt:#FAE0DD;
+    --radius:12px; --shadow:0 2px 12px rgba(27,58,75,0.10);
+    --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--font);background:var(--sand);color:var(--dusk);min-height:100vh;}
+
+  header{background:var(--dusk);color:#fff;padding:16px 20px 0;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.25);}
+  header h1{font-size:17px;font-weight:700;}
+  header p{font-size:12px;opacity:.6;margin-top:2px;margin-bottom:8px;}
+  .tabs{display:flex;overflow-x:auto;scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab-btn{flex:0 0 auto;background:none;border:none;color:rgba(255,255,255,.5);font-size:12px;font-weight:600;padding:10px 16px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;}
+  .tab-btn.active{color:#fff;border-bottom-color:#4AABCF;}
+
+  .panel{display:none;padding:16px;}
+  .panel.active{display:block;}
+
+  /* Summary bar */
+  .summary{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;display:flex;margin-bottom:16px;}
+  .s-stat{flex:1;text-align:center;border-right:1px solid #F0EDE6;}
+  .s-stat:last-child{border-right:none;}
+  .s-num{font-size:22px;font-weight:800;color:var(--teal);}
+  .s-lbl{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.4px;}
+
+  /* Cards */
+  .card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;}
+  .card-status{font-size:10px;font-weight:700;text-align:center;padding:5px;text-transform:uppercase;letter-spacing:.5px;}
+  .card-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid #F0EDE6;}
+  .card-title{font-size:16px;font-weight:700;flex:1;padding-right:8px;}
+  .card-sub{font-size:12px;color:#777;margin-top:2px;}
+  .score-badge{width:52px;height:52px;border-radius:50%;background:var(--teal);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;}
+  .score-badge .sn{font-size:20px;font-weight:800;line-height:1;}
+  .score-badge .sl{font-size:8px;font-weight:600;opacity:.8;text-transform:uppercase;letter-spacing:.5px;}
+  .score-high{background:var(--green)!important;}
+  .score-mid{background:var(--teal)!important;}
+  .score-low{background:#999!important;}
+  .score-empty{background:#CCC!important;}
+
+  .pills{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid #F0EDE6;}
+  .pill{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;}
+
+  /* Grid fields */
+  .fields{padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .fields.single{grid-template-columns:1fr;}
+  .span2{grid-column:1/-1;}
+  .fg{display:flex;flex-direction:column;}
+  label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#888;margin-bottom:4px;}
+  input,select,textarea{width:100%;font-family:var(--font);font-size:14px;color:var(--dusk);background:#FAFAF8;border:1px solid #E0DDD6;border-radius:8px;padding:8px 10px;-webkit-appearance:none;appearance:none;}
+  textarea{resize:vertical;min-height:58px;font-size:13px;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal);background:#fff;}
+
+  /* Stars */
+  .stars{display:flex;gap:4px;margin-top:2px;}
+  .star{font-size:28px;cursor:pointer;color:#DDD;user-select:none;-webkit-user-select:none;}
+  .star.on{color:#F5A623;}
+
+  /* Toggle */
+  .tog{display:flex;gap:6px;margin-top:2px;}
+  .tog-btn{flex:1;padding:8px 4px;border-radius:8px;border:1.5px solid #E0DDD6;background:#FAFAF8;font-size:14px;font-weight:600;cursor:pointer;color:#888;}
+  .tog-yes.active{background:var(--green-lt);border-color:var(--green);color:var(--green);}
+  .tog-no.active{background:var(--red-lt);border-color:var(--red);color:var(--red);}
+
+  /* Collapse */
+  .collapse-btn{width:100%;background:none;border:none;border-top:1px solid #F0EDE6;padding:9px;font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;text-align:center;}
+  .collapsible{display:none;}
+  .collapsible.open{display:block;}
+
+  /* Delete */
+  .btn-delete{width:100%;padding:10px;background:var(--red-lt);border:1.5px solid var(--red);color:var(--red);border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;margin-top:4px;}
+
+  /* Add button */
+  .btn-add{width:100%;padding:14px;background:var(--teal);color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:700;cursor:pointer;margin-bottom:12px;box-shadow:var(--shadow);}
+
+  /* Rankings */
+  .rank-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden;display:flex;}
+  .rank-num{width:44px;flex-shrink:0;background:var(--dusk);color:#fff;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+  .rank-body{flex:1;padding:12px 14px;}
+  .rank-name{font-size:15px;font-weight:700;}
+  .rank-meta{font-size:12px;color:#666;margin-top:3px;}
+  .rank-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+  .chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;}
+  .rank-notes{font-size:12px;color:#555;margin-top:8px;font-style:italic;}
+
+  /* Tour */
+  .area-group{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;}
+  .area-hdr{background:var(--dusk);color:#fff;padding:10px 16px;font-size:13px;font-weight:700;}
+  .tour-stop{padding:12px 16px;border-bottom:1px solid #F0EDE6;display:flex;align-items:flex-start;gap:12px;}
+  .tour-stop:last-child{border-bottom:none;}
+  .tour-time{font-size:12px;font-weight:700;color:var(--teal);white-space:nowrap;min-width:54px;padding-top:1px;}
+  .tour-info{flex:1;}
+  .tour-name{font-size:14px;font-weight:700;}
+  .tour-addr{font-size:12px;color:#666;margin-top:2px;}
+  .tour-contact{font-size:12px;color:var(--sky);margin-top:3px;}
+  .viewed-chk{font-size:24px;cursor:pointer;user-select:none;-webkit-user-select:none;}
+
+  .empty{text-align:center;padding:40px 20px;color:#AAA;}
+  .empty-icon{font-size:40px;margin-bottom:10px;}
+
+  .sec-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--teal);margin-bottom:10px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌊 Panhandle Rental Scout</h1>
+  <p>Port Charlotte → Panhandle Relocation</p>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('properties')">Properties</button>
+    <button class="tab-btn" onclick="showTab('rankings')">Rankings</button>
+    <button class="tab-btn" onclick="showTab('tour')">Tour Plan</button>
+  </div>
+</header>
+
+<div id="tab-properties" class="panel active">
+  <button class="btn-add" onclick="addProperty()">+ Add Property</button>
+  <div id="summary"></div>
+  <div id="prop-list"></div>
+</div>
+
+<div id="tab-rankings" class="panel">
+  <div class="sec-label">Toured Properties — Best to Worst</div>
+  <div id="rank-list"></div>
+</div>
+
+<div id="tab-tour" class="panel">
+  <div class="sec-label">Weekend Tour — West → East</div>
+  <div id="tour-list"></div>
+</div>
+
+<script>
+const AREAS=["Pensacola","Navarre","Niceville","Fort Walton Beach","Destin","Miramar Beach","Santa Rosa Beach / 30A","Panama City Beach","Panama City","Other"];
+const TOUR_ORDER=["Pensacola","Navarre","Niceville","Fort Walton Beach","Destin","Miramar Beach","Santa Rosa Beach / 30A","Panama City Beach","Panama City","Other"];
+const STATUSES=["—","Finalist","Strong Candidate","Backup","Eliminated"];
+const LEASE_FITS=["—","Ideal (6–8 mo)","Acceptable (9–11 mo)","Long (12+ mo)"];
+const PROP_TYPES=["House","Townhouse","Condo","Duplex","Apartment","Other"];
+const STATUS_RANK={"Finalist":0,"Strong Candidate":1,"Backup":2,"Eliminated":3,"—":4};
+
+let data=[];
+
+function save(){try{localStorage.setItem('prs',JSON.stringify(data));}catch(e){}}
+function load(){try{const s=localStorage.getItem('prs');if(s){data=JSON.parse(s);return;}}catch(e){}data=[];}
+
+function newProp(id){
+  return{id,name:"",address:"",city:"",link:"",type:"",beds:"",baths:"",sqft:"",rent:"",
+    leaseLen:"",leaseFit:"—",dogFriendly:"",garage:"",available:"",moveIn:"",
+    appFees:"",mToM:"",contact:"",phone:"",tourScheduled:"",tourDate:"",
+    viewed:"",areaRating:0,propRating:0,wifeRating:0,lucasRating:0,
+    pros:"",cons:"",dealBreakers:"",notes:"",status:"—"};
+}
+function nextId(){return data.length?Math.max(...data.map(p=>p.id))+1:1;}
+function calcScore(p){
+  const r=[p.areaRating,p.propRating,p.wifeRating,p.lucasRating].filter(v=>v>0);
+  if(!r.length)return null;
+  return r.reduce((a,b)=>a+b,0)/r.length;
+}
+
+// ── STATUS COLORS ──
+function statusBg(s){return s==="Finalist"?"#D6F0E4":s==="Strong Candidate"?"#D6E9F8":s==="Backup"?"#FEF3CE":s==="Eliminated"?"#FAE0DD":"#F0EDE6";}
+function statusColor(s){return s==="Finalist"?"#2D8A5E":s==="Strong Candidate"?"#1A6FA8":s==="Backup"?"#C8930A":s==="Eliminated"?"#C0392B":"#999";}
+function leaseBg(f){return f==="Ideal (6–8 mo)"?"#EDE5F8":f==="Acceptable (9–11 mo)"?"#FDEBD6":f==="Long (12+ mo)"?"#EEEEEE":"#F5F5F5";}
+function leaseColor(f){return f==="Ideal (6–8 mo)"?"#6B3FA0":f==="Acceptable (9–11 mo)"?"#B5590A":f==="Long (12+ mo)"?"#888":"#BBB";}
+
+// ── SETTERS ──
+function setField(id,field,val){const p=data.find(x=>x.id===id);if(!p)return;p[field]=val;save();renderDerived();}
+function setFieldFull(id,field,val){const p=data.find(x=>x.id===id);if(!p)return;p[field]=val;save();renderAll();}
+function setRating(id,field,val){const p=data.find(x=>x.id===id);if(!p)return;p[field]=val;save();renderAll();}
+function setToggle(id,field,val){const p=data.find(x=>x.id===id);if(!p)return;p[field]=val;save();renderAll();}
+function toggleViewed(id){const p=data.find(x=>x.id===id);if(!p)return;p.viewed=p.viewed==="Yes"?"No":"Yes";save();renderAll();}
+function toggleCollapse(id){
+  const el=document.getElementById('col-'+id);
+  const btn=document.getElementById('colbtn-'+id);
+  if(!el)return;
+  el.classList.toggle('open');
+  btn.textContent=el.classList.contains('open')?'▲ Less':'▼ Contact & Logistics';
+}
+function addProperty(){data.push(newProp(nextId()));save();renderAll();setTimeout(()=>{const el=document.getElementById('card-'+data[data.length-1].id);if(el)el.scrollIntoView({behavior:'smooth'});},100);}
+function deleteProperty(id){data=data.filter(p=>p.id!==id);save();renderAll();}
+
+let dt;
+function renderDerived(){clearTimeout(dt);dt=setTimeout(()=>{renderSummary();renderRankings();renderTour();},250);}
+
+// ── RENDER CARD ──
+function renderCard(p){
+  const score=calcScore(p);
+  const sd=score!==null?score.toFixed(1):'–';
+  const bc=score===null?'score-empty':score>=4?'score-high':score>=2.5?'score-mid':'score-low';
+
+  const pill=(t,bg,c)=>`<span class="pill" style="background:${bg};color:${c}">${t}</span>`;
+
+  const stars=(field,val)=>[1,2,3,4,5].map(i=>`<span class="star${i<=val?' on':''}" onclick="setRating(${p.id},'${field}',${i})">★</span>`).join('');
+  const tog=(field,val)=>`<div class="tog">
+    <button class="tog-btn tog-yes${val==='Yes'?' active':''}" onclick="setToggle(${p.id},'${field}','Yes')">Yes</button>
+    <button class="tog-btn tog-no${val==='No'?' active':''}" onclick="setToggle(${p.id},'${field}','No')">No</button>
+  </div>`;
+  const sel=(field,val,opts)=>`<select onchange="setFieldFull(${p.id},'${field}',this.value)">${opts.map(o=>`<option value="${o}"${val===o?' selected':''}>${o}</option>`).join('')}</select>`;
+  const inp=(field,val,ph,type='text')=>`<input type="${type}" value="${val||''}" placeholder="${ph}" oninput="setField(${p.id},'${field}',this.value)">`;
+  const ta=(field,val,ph)=>`<textarea placeholder="${ph}" oninput="setField(${p.id},'${field}',this.value)">${val||''}</textarea>`;
+
+  return `
+<div class="card" id="card-${p.id}">
+  <div class="card-status" style="background:${statusBg(p.status)};color:${statusColor(p.status)}">${p.status==='—'?'Not Rated':p.status}</div>
+  <div class="card-header">
+    <div style="flex:1;padding-right:8px">
+      <div class="card-title">${p.name||'Unnamed Property'}</div>
+      <div class="card-sub">${p.city||'Area unknown'} · ${p.beds||'?'}bd/${p.baths||'?'}ba${p.rent?' · $'+Number(p.rent).toLocaleString()+'/mo':''}</div>
+    </div>
+    <div class="score-badge ${bc}"><span class="sn">${sd}</span><span class="sl">Score</span></div>
+  </div>
+  <div class="pills">
+    ${p.rent?pill('$'+Number(p.rent).toLocaleString()+'/mo','#E8F0E8','#2D6A2D'):''}
+    ${p.leaseFit!=='—'?pill(p.leaseFit,leaseBg(p.leaseFit),leaseColor(p.leaseFit)):''}
+    ${p.dogFriendly==='Yes'?pill('🐕 Dogs OK','#FFF3E0','#BF6000'):''}
+    ${p.dogFriendly==='No'?pill('No Dogs','#FAE0DD','#C0392B'):''}
+    ${p.garage==='Yes'?pill('🚗 Garage','#E8E8F8','#3A3A9A'):''}
+    ${p.viewed==='Yes'?pill('✓ Toured','#E8F4E8','#2D8A2D'):''}
+  </div>
+
+  <div class="fields">
+    <div class="fg span2"><label>Property Name</label>${inp('name',p.name,'e.g. Emerald Isle Townhome')}</div>
+    <div class="fg span2"><label>Address</label>${inp('address',p.address,'Street address')}</div>
+    <div class="fg"><label>City / Area</label>${sel('city',p.city,['— Select —',...AREAS])}</div>
+    <div class="fg"><label>Type</label>${sel('type',p.type,['— Type —',...PROP_TYPES])}</div>
+    <div class="fg"><label>Beds</label>${inp('beds',p.beds,'2','number')}</div>
+    <div class="fg"><label>Baths</label>${inp('baths',p.baths,'2','number')}</div>
+    <div class="fg"><label>Monthly Rent ($)</label>${inp('rent',p.rent,'1800','number')}</div>
+    <div class="fg"><label>Sq Ft</label>${inp('sqft',p.sqft,'1200','number')}</div>
+    <div class="fg"><label>Dog Friendly?</label>${tog('dogFriendly',p.dogFriendly)}</div>
+    <div class="fg"><label>Garage?</label>${tog('garage',p.garage)}</div>
+    <div class="fg"><label>Toured?</label>${tog('viewed',p.viewed)}</div>
+    <div class="fg"><label>Lease Length</label>${inp('leaseLen',p.leaseLen,'e.g. 7 months')}</div>
+    <div class="fg span2"><label>Lease Fit</label>${sel('leaseFit',p.leaseFit,LEASE_FITS)}</div>
+  </div>
+
+  <div class="fields single">
+    <div class="fg"><label>Area Rating (1–5)</label><div class="stars">${stars('areaRating',p.areaRating)}</div></div>
+    <div class="fg"><label>Property Rating (1–5)</label><div class="stars">${stars('propRating',p.propRating)}</div></div>
+    <div class="fg"><label>Wife Rating (1–5)</label><div class="stars">${stars('wifeRating',p.wifeRating)}</div></div>
+    <div class="fg"><label>Lucas Rating (1–5)</label><div class="stars">${stars('lucasRating',p.lucasRating)}</div></div>
+  </div>
+
+  <div class="fields">
+    <div class="fg span2"><label>Final Status</label>${sel('status',p.status,STATUSES)}</div>
+    <div class="fg span2"><label>Pros</label>${ta('pros',p.pros,'What we liked...')}</div>
+    <div class="fg span2"><label>Cons</label>${ta('cons',p.cons,'What concerned us...')}</div>
+    <div class="fg span2"><label>Deal Breakers</label>${ta('dealBreakers',p.dealBreakers,'Any disqualifying issues...')}</div>
+    <div class="fg span2"><label>Notes</label>${ta('notes',p.notes,'Anything else...')}</div>
+  </div>
+
+  <button class="collapse-btn" id="colbtn-${p.id}" onclick="toggleCollapse(${p.id})">▼ Contact & Logistics</button>
+  <div class="collapsible" id="col-${p.id}">
+    <div class="fields">
+      <div class="fg"><label>Contact</label>${inp('contact',p.contact,'Name')}</div>
+      <div class="fg"><label>Phone</label>${inp('phone',p.phone,'850-555-0000')}</div>
+      <div class="fg"><label>Tour Scheduled?</label>${tog('tourScheduled',p.tourScheduled)}</div>
+      <div class="fg"><label>Tour Date/Time</label>${inp('tourDate',p.tourDate,'Sat 10am')}</div>
+      <div class="fg"><label>Move-In Cost</label>${inp('moveIn',p.moveIn,'$3,600')}</div>
+      <div class="fg"><label>App/Admin Fees</label>${inp('appFees',p.appFees,'$75')}</div>
+      <div class="fg span2"><label>Month-to-Month After? (info only)</label>${tog('mToM',p.mToM)}</div>
+      <div class="fg span2"><label>Listing Link</label>${inp('link',p.link,'https://...')}</div>
+      <div class="fg span2">
+        <button class="btn-delete" onclick="deleteProperty(${p.id})">🗑 Delete This Property</button>
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+// ── RENDER SUMMARY ──
+function renderSummary(){
+  const t=data.length,s=data.filter(p=>p.tourScheduled==='Yes'||p.tourDate).length;
+  const v=data.filter(p=>p.viewed==='Yes').length,f=data.filter(p=>p.status==='Finalist').length;
+  document.getElementById('summary').innerHTML=`
+  <div class="summary">
+    <div class="s-stat"><div class="s-num">${t}</div><div class="s-lbl">Total</div></div>
+    <div class="s-stat"><div class="s-num">${s}</div><div class="s-lbl">Scheduled</div></div>
+    <div class="s-stat"><div class="s-num">${v}</div><div class="s-lbl">Toured</div></div>
+    <div class="s-stat"><div class="s-num">${f}</div><div class="s-lbl">Finalists</div></div>
+  </div>`;
+}
+
+// ── RENDER PROPERTIES ──
+function renderProps(){
+  const el=document.getElementById('prop-list');
+  if(!data.length){el.innerHTML=`<div class="empty"><div class="empty-icon">🏠</div><p>No properties yet.<br>Tap + Add Property to start.</p></div>`;return;}
+  el.innerHTML=data.map(renderCard).join('');
+}
+
+// ── RENDER RANKINGS ──
+function renderRankings(){
+  const el=document.getElementById('rank-list');
+  const viewed=data.filter(p=>p.viewed==='Yes');
+  if(!viewed.length){el.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><p>Mark properties as Toured to see rankings.</p></div>`;return;}
+  const lf={"Ideal (6–8 mo)":0,"Acceptable (9–11 mo)":1,"Long (12+ mo)":2,"—":3};
+  const sorted=[...viewed].sort((a,b)=>{
+    const sr=(STATUS_RANK[a.status]||4)-(STATUS_RANK[b.status]||4);if(sr)return sr;
+    const sa=calcScore(a)||0,sb=calcScore(b)||0;if(sb!==sa)return sb-sa;
+    const lr=(lf[a.leaseFit]||3)-(lf[b.leaseFit]||3);if(lr)return lr;
+    return(Number(a.rent)||9999)-(Number(b.rent)||9999);
+  });
+  el.innerHTML=sorted.map((p,i)=>{
+    const sc=calcScore(p);
+    return `<div class="rank-card">
+      <div class="rank-num">${i+1}</div>
+      <div class="rank-body">
+        <div class="rank-name">${p.name||'Unnamed'}</div>
+        <div class="rank-meta">${p.city||'—'} · ${p.beds||'?'}bd/${p.baths||'?'}ba${p.sqft?' · '+p.sqft+' sqft':''}</div>
+        <div class="rank-chips">
+          ${sc!==null?`<span class="chip" style="background:#1A7A7A;color:#fff">⭐ ${sc.toFixed(1)}</span>`:''}
+          ${p.rent?`<span class="chip" style="background:#E8F0E8;color:#2D6A2D">$${Number(p.rent).toLocaleString()}/mo</span>`:''}
+          ${p.leaseFit!=='—'?`<span class="chip" style="background:${leaseBg(p.leaseFit)};color:${leaseColor(p.leaseFit)}">${p.leaseFit}</span>`:''}
+          ${p.garage==='Yes'?`<span class="chip" style="background:#E8E8F8;color:#3A3A9A">🚗 Garage</span>`:''}
+          <span class="chip" style="background:${statusBg(p.status)};color:${statusColor(p.status)}">${p.status==='—'?'Not Rated':p.status}</span>
+        </div>
+        ${p.notes?`<div class="rank-notes">${p.notes}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── RENDER TOUR ──
+function renderTour(){
+  const el=document.getElementById('tour-list');
+  const sched=data.filter(p=>p.tourScheduled==='Yes'||p.tourDate);
+  if(!sched.length){el.innerHTML=`<div class="empty"><div class="empty-icon">🗺️</div><p>Set Tour Scheduled = Yes on any property to see them here.</p></div>`;return;}
+  const groups={};TOUR_ORDER.forEach(a=>{groups[a]=[];});
+  sched.forEach(p=>{const a=TOUR_ORDER.includes(p.city)?p.city:'Other';groups[a].push(p);});
+  el.innerHTML=TOUR_ORDER.filter(a=>groups[a].length).map(area=>`
+    <div class="area-group">
+      <div class="area-hdr">📍 ${area}</div>
+      ${groups[area].map(p=>`
+      <div class="tour-stop">
+        <div class="tour-time">${p.tourDate||'TBD'}</div>
+        <div class="tour-info">
+          <div class="tour-name">${p.name||'Unnamed'}</div>
+          <div class="tour-addr">${p.address||'Address not set'}</div>
+          ${p.contact?`<div class="tour-contact">📞 ${p.contact}${p.phone?' · '+p.phone:''}</div>`:''}
+          ${p.notes?`<div style="font-size:11px;color:#888;margin-top:3px;font-style:italic">${p.notes}</div>`:''}
+        </div>
+        <span class="viewed-chk" onclick="toggleViewed(${p.id})">${p.viewed==='Yes'?'✅':'⬜'}</span>
+      </div>`).join('')}
+    </div>`).join('');
+}
+
+function renderAll(){renderSummary();renderProps();renderRankings();renderTour();}
+
+function showTab(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  const idx={properties:0,rankings:1,tour:2};
+  document.querySelectorAll('.tab-btn')[idx[name]].classList.add('active');
+}
+
+load();
+renderAll();
+</script>
+</body>
+</html>
